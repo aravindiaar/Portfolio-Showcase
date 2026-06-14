@@ -149,21 +149,88 @@
       position: relative;
       overflow: hidden;
     }
-    #hero::after {
-      content: '';
+    /* AURORA BLOBS */
+    #hero-canvas {
       position: absolute;
-      top: -20%; right: -10%;
-      width: 700px; height: 700px;
-      background: radial-gradient(circle, rgba(99,179,237,0.06) 0%, transparent 70%);
+      inset: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
+      z-index: 1;
     }
-    #hero::before {
-      content: '';
+    .hero-blob {
       position: absolute;
-      bottom: 10%; left: -5%;
-      width: 500px; height: 500px;
-      background: radial-gradient(circle, rgba(124,58,237,0.05) 0%, transparent 70%);
+      border-radius: 50%;
+      filter: blur(90px);
       pointer-events: none;
+      z-index: 1;
+    }
+    .hero-blob-1 {
+      width: 580px; height: 580px;
+      background: radial-gradient(circle, rgba(99,179,237,0.14) 0%, transparent 70%);
+      top: -15%; right: 0%;
+      animation: blobFloat1 13s ease-in-out infinite;
+    }
+    .hero-blob-2 {
+      width: 420px; height: 420px;
+      background: radial-gradient(circle, rgba(124,58,237,0.12) 0%, transparent 70%);
+      bottom: 0%; left: -5%;
+      animation: blobFloat2 17s ease-in-out infinite;
+    }
+    .hero-blob-3 {
+      width: 320px; height: 320px;
+      background: radial-gradient(circle, rgba(99,179,237,0.07) 0%, transparent 70%);
+      top: 35%; left: 28%;
+      animation: blobFloat3 11s ease-in-out infinite;
+    }
+    .hero-blob-4 {
+      width: 260px; height: 260px;
+      background: radial-gradient(circle, rgba(124,58,237,0.09) 0%, transparent 70%);
+      top: 10%; left: 45%;
+      animation: blobFloat1 9s ease-in-out 3s infinite;
+    }
+    @keyframes blobFloat1 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33%  { transform: translate(-28px, 18px) scale(1.06); }
+      66%  { transform: translate(18px, -22px) scale(0.94); }
+    }
+    @keyframes blobFloat2 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      40%  { transform: translate(22px, -18px) scale(1.09); }
+      70%  { transform: translate(-18px, 28px) scale(0.91); }
+    }
+    @keyframes blobFloat3 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50%  { transform: translate(-22px, 14px) scale(1.12); }
+    }
+
+    /* DOT GRID OVERLAY */
+    .hero-grid-overlay {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(99,179,237,0.18) 1px, transparent 1px);
+      background-size: 36px 36px;
+      -webkit-mask-image: radial-gradient(ellipse 85% 85% at 50% 50%, black 30%, transparent 100%);
+      mask-image: radial-gradient(ellipse 85% 85% at 50% 50%, black 30%, transparent 100%);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.35;
+      animation: gridFade 2s ease both;
+    }
+    @keyframes gridFade {
+      from { opacity: 0; }
+      to   { opacity: 0.35; }
+    }
+
+    /* CHAR REVEAL */
+    .hero-name .char {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(44px);
+      animation: charReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes charReveal {
+      to { opacity: 1; transform: translateY(0); }
     }
     .hero-eyebrow {
       font-family: 'JetBrains Mono', monospace;
@@ -512,11 +579,14 @@
     .hero-content .hero-links    { animation-delay: 0.72s; }
 
     @media (prefers-reduced-motion: reduce) {
-      .hero-content > *, .hero-photo-wrap, .hero-photo-ring, .hero-photo-ring2 {
+      .hero-content > *, .hero-photo-wrap, .hero-photo-ring, .hero-photo-ring2,
+      .hero-blob, .hero-blob-1, .hero-blob-2, .hero-blob-3, .hero-blob-4,
+      .hero-grid-overlay, .hero-name .char {
         animation: none !important;
         opacity: 1 !important;
         transform: none !important;
       }
+      #hero-canvas { display: none; }
     }
 
     /* RESPONSIVE */
@@ -561,6 +631,12 @@
 </div>
 
 <section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-blob hero-blob-1"></div>
+  <div class="hero-blob hero-blob-2"></div>
+  <div class="hero-blob hero-blob-3"></div>
+  <div class="hero-blob hero-blob-4"></div>
+  <div class="hero-grid-overlay"></div>
   <div class="container">
     <div class="hero-grid">
       <div class="hero-content">
@@ -940,6 +1016,87 @@
   document.querySelectorAll('.animate-in, .stagger').forEach(el => observer.observe(el));
   window.addEventListener('scroll', updateActiveNav, { passive: true });
   updateActiveNav();
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── CHAR REVEAL — split "Aravind" into per-letter spans ──
+  (function () {
+    const heroName = document.querySelector('.hero-name');
+    if (!heroName) return;
+    if (reducedMotion) { heroName.style.opacity = '1'; return; }
+    const text = heroName.textContent.trim();
+    heroName.textContent = '';
+    heroName.style.animation = 'none';
+    heroName.style.opacity = '1';
+    text.split('').forEach((ch, i) => {
+      const span = document.createElement('span');
+      span.className = 'char';
+      span.textContent = ch;
+      span.style.animationDelay = (0.22 + i * 0.075) + 's';
+      heroName.appendChild(span);
+    });
+  })();
+
+  // ── CANVAS PARTICLES — floating softly upward ──
+  (function () {
+    if (reducedMotion) return;
+    const canvas = document.getElementById('hero-canvas');
+    const heroSection = document.getElementById('hero');
+    if (!canvas || !heroSection) return;
+    const ctx = canvas.getContext('2d');
+    let W, H, pts;
+
+    function rand(a, b) { return a + Math.random() * (b - a); }
+
+    function resize() {
+      W = canvas.width  = heroSection.offsetWidth;
+      H = canvas.height = heroSection.offsetHeight;
+    }
+
+    function makeParticle() {
+      return {
+        x: rand(0, W),
+        y: rand(0, H),
+        r: rand(0.8, 2.2),
+        vx: rand(-0.12, 0.12),
+        vy: rand(-0.28, -0.07),
+        alpha: rand(0.08, 0.35),
+        drift: rand(0.25, 0.9),
+        hue: Math.random() < 0.6 ? '99,179,237' : '124,58,237'
+      };
+    }
+
+    function init() {
+      resize();
+      pts = Array.from({ length: 28 }, makeParticle);
+    }
+
+    let frame = 0;
+    function tick() {
+      ctx.clearRect(0, 0, W, H);
+      frame++;
+      pts.forEach(p => {
+        const gx = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+        gx.addColorStop(0, `rgba(${p.hue},${p.alpha})`);
+        gx.addColorStop(1, 'transparent');
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2);
+        ctx.fillStyle = gx;
+        ctx.fill();
+
+        p.x += p.vx + Math.sin(frame * 0.008 * p.drift) * 0.18;
+        p.y += p.vy;
+        if (p.y < -20) { p.y = H + 10; p.x = rand(0, W); }
+        if (p.x < -20) p.x = W + 20;
+        if (p.x > W + 20) p.x = -20;
+      });
+      requestAnimationFrame(tick);
+    }
+
+    init();
+    tick();
+    window.addEventListener('resize', init, { passive: true });
+  })();
 </script>
 <script type="module" src="/src/main.tsx"></script>
 </body>
